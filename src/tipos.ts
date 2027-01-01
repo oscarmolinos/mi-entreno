@@ -68,6 +68,12 @@ export interface Entreno {
   ejercicios: string[];
 }
 
+/** La rutina que valía a partir de un lunes. Cada semana se compara con el plan que había entonces. */
+export interface Plan {
+  desde: string;
+  entrenos: Entreno[];
+}
+
 export interface Placas {
   primera: number;
   ultima: number;

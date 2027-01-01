@@ -1,35 +1,51 @@
 import { useSyncExternalStore } from 'react';
-import { AJUSTES_INICIALES, RUTINA_INICIAL } from './catalogo';
-import { hoy, totalSeries } from './calculo';
-import { juntar, type Copia } from './copia';
+import { AJUSTES_INICIALES } from './catalogo';
+import { conRutina, hoy, juntarPlanes, ordena, rutinaDe, totalSeries } from './calculo';
+import { juntar, planDesdeRutina, type Copia } from './copia';
 import { escribir, leerTodo, type Cambio } from './datos';
-import type { Ajustes, Entreno, Fuerza, Registro } from './tipos';
+import type { Ajustes, Entreno, Fuerza, Plan, Registro } from './tipos';
+
+/** Lo que se lleva hecho en los primeros pasos, por si se cierra la app a la mitad. */
+export interface Borrador { paso: number; entrenos: Entreno[] }
 
 export interface Estado {
   fase: 'cargando' | 'listo' | 'error';
   /** El último guardado falló: se avisa en pantalla hasta que uno funcione. */
   sinGuardar: boolean;
   registros: Registro[];
+  /** Vacío hasta terminar los primeros pasos. */
+  planes: Plan[];
+  /** La del último plan. */
   rutina: Entreno[];
+  borrador: Borrador | null;
+  /** Hay entrenamientos de la versión de prueba y falta decidir qué hacer con ellos. */
+  antiguo: boolean;
   ajustes: Ajustes;
   /** Entrenamiento a medias. Se guarda en cada serie, por si se cierra la app. */
   encurso: Fuerza | null;
 }
 
-let estado: Estado = { fase: 'cargando', sinGuardar: false, registros: [], rutina: RUTINA_INICIAL, ajustes: AJUSTES_INICIALES, encurso: null };
+let estado: Estado = { fase: 'cargando', sinGuardar: false, registros: [], planes: [], rutina: [], borrador: null, antiguo: false, ajustes: AJUSTES_INICIALES, encurso: null };
 const oyentes = new Set<() => void>();
-const pon = (x: Partial<Estado>) => { estado = { ...estado, ...x }; oyentes.forEach((f) => f()); };
+const pon = (x: Partial<Omit<Estado, 'rutina'>>) => { estado = { ...estado, ...x, ...(x.planes ? { rutina: rutinaDe(x.planes) } : {}) }; oyentes.forEach((f) => f()); };
 
 export const lee = () => estado;
 export const useEstado = () => useSyncExternalStore((f) => { oyentes.add(f); return () => oyentes.delete(f); }, lee);
 
+/** La rutina de la primera versión, que se guardaba sin fecha. */
+let rutinaAntigua: Entreno[] | null = null;
+
 export const cargar = async () => {
   try {
     const { registros, ajustes } = await leerTodo();
+    rutinaAntigua = (ajustes.rutina as Entreno[] | undefined) ?? null;
+    const planes = (ajustes.planes as Plan[] | undefined) ?? [];
     pon({
       fase: 'listo',
       registros: registros as Registro[],
-      rutina: (ajustes.rutina as Entreno[] | undefined) ?? RUTINA_INICIAL,
+      planes,
+      borrador: (ajustes.borrador as Borrador | undefined) ?? null,
+      antiguo: !planes.length && (registros.length > 0 || !!ajustes.encurso),
       ajustes: { ...AJUSTES_INICIALES, ...(ajustes.ajustes as Partial<Ajustes> | undefined) },
       encurso: (ajustes.encurso as Fuerza | undefined) ?? null,
     });
@@ -106,7 +122,38 @@ export const borrarRegistro = (id: string) => {
 
 // ---------- rutina, ajustes y copias ----------
 
-export const ponRutina = (rutina: Entreno[]) => { pon({ rutina }); return guarda([{ en: 'ajustes', clave: 'rutina', valor: rutina }]); };
+const ponPlanes = (planes: Plan[]) => { pon({ planes }); return guarda([{ en: 'ajustes', clave: 'planes', valor: planes }]); };
+export const ponRutina = (entrenos: Entreno[]) => ponPlanes(conRutina(estado.planes, entrenos, hoy()));
+
+export const ponBorrador = (borrador: Borrador) => { conserva(); pon({ borrador }); return guarda([{ en: 'ajustes', clave: 'borrador', valor: borrador }]); };
+/** Termina los primeros pasos. */
+export const estrenar = (entrenos: Entreno[]) => {
+  const planes = conRutina([], entrenos, hoy());
+  pon({ planes, borrador: null });
+  return guarda([{ en: 'ajustes', clave: 'planes', valor: planes }, { en: 'ajustes', clave: 'borrador', valor: null }]);
+};
+
+/** Durante los primeros pasos se edita el borrador; después, la rutina. */
+export const rutinaEditable = (e: Estado) => (e.planes.length ? e.planes[e.planes.length - 1]!.entrenos : e.borrador?.entrenos ?? []);
+export const ponEditable = (entrenos: Entreno[]) => (estado.planes.length ? ponRutina(entrenos) : ponBorrador({ paso: estado.borrador?.paso ?? 1, entrenos }));
+
+/** Deja la app como recién instalada. */
+export const empezarDeCero = () => {
+  rutinaAntigua = null;
+  pon({ registros: [], planes: [], borrador: null, antiguo: false, ajustes: AJUSTES_INICIALES, encurso: null });
+  return guarda([{ en: 'registros', vacia: true }, ...['planes', 'rutina', 'borrador', 'ajustes', 'encurso'].map((clave) => ({ en: 'ajustes' as const, clave, valor: null }))]);
+};
+
+/** Conserva los entrenamientos de la primera versión. Si no consta la rutina, se deduce de lo que se hizo. */
+export const conservarAntiguo = () => {
+  const todos = [...ordena(estado.registros), ...(estado.encurso ? [estado.encurso] : [])];
+  const vistos = new Map<string, Entreno>();
+  for (const x of todos) vistos.set(x.entreno, { id: x.entreno, nombre: x.nombre, color: x.color, tipo: x.tipo, veces: 1, ejercicios: x.tipo === 'fuerza' ? [...new Set(x.ejercicios.map((h) => h.ejercicio))] : [] });
+  const planes = planDesdeRutina(rutinaAntigua?.length ? rutinaAntigua : [...vistos.values()], todos, hoy());
+  pon({ planes, antiguo: false });
+  return guarda([{ en: 'ajustes', clave: 'planes', valor: planes }, { en: 'ajustes', clave: 'rutina', valor: null }]);
+};
+
 export const ponAjustes = (x: Partial<Ajustes>) => {
   const ajustes = { ...estado.ajustes, ...x };
   pon({ ajustes });
@@ -115,16 +162,17 @@ export const ponAjustes = (x: Partial<Ajustes>) => {
 
 export const recuperar = (c: Copia, como: 'juntar' | 'sustituir') => {
   conserva();
-  const limpio = !estado.registros.length;
   const registros = como === 'juntar' ? juntar(estado.registros, c.registros) : c.registros;
   // Al juntar se respeta la rutina de este móvil, salvo que esté recién instalado.
-  const usaSuya = como === 'sustituir' || limpio;
-  const rutina = usaSuya ? c.rutina : estado.rutina, ajustes = usaSuya ? c.ajustes : estado.ajustes;
-  pon({ registros, rutina, ajustes });
+  const usaSuya = como === 'sustituir' || !estado.planes.length;
+  const planes = como === 'sustituir' ? c.planes : juntarPlanes(estado.planes, c.planes), ajustes = usaSuya ? c.ajustes : estado.ajustes;
+  pon({ registros, planes, ajustes, antiguo: false, ...(planes.length ? { borrador: null } : {}) });
   return guarda([
     { en: 'registros', vacia: true },
     ...registros.map((pon) => ({ en: 'registros' as const, pon })),
-    { en: 'ajustes', clave: 'rutina', valor: rutina },
+    { en: 'ajustes', clave: 'planes', valor: planes },
+    { en: 'ajustes', clave: 'rutina', valor: null },
+    ...(planes.length ? [{ en: 'ajustes' as const, clave: 'borrador', valor: null }] : []),
     { en: 'ajustes', clave: 'ajustes', valor: ajustes },
   ]);
 };

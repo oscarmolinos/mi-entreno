@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { borrarRegistro, guardarRegistro, lee, nuevaSesion, ponEncurso, terminar, useEstado } from '../almacen';
 import { color, ejercicio } from '../catalogo';
-import { anterior, deDia, fechaLarga, num, records, textoSerie, totalSeries, ultimaVez, volumen } from '../calculo';
+import { anterior, buscaEntreno, deDia, fechaLarga, num, records, textoSerie, totalSeries, ultimaVez, volumen } from '../calculo';
 import { cambia, volver } from '../ruta';
 import { cambiaReps, conPeso, escalon, serieInicial } from '../series';
 import type { Fuerza, Serie } from '../tipos';
@@ -85,7 +85,7 @@ export const Resumen = () => {
 export const Editar = ({ id, entreno, fecha }: { id: string; entreno?: string | undefined; fecha?: string | undefined }) => {
   const [s, pon] = useState<Fuerza | null>(() => {
     if (id !== 'nuevo') return lee().registros.find((r): r is Fuerza => r.id === id && r.tipo === 'fuerza') ?? null;
-    const e = lee().rutina.find((x) => x.id === entreno);
+    const e = buscaEntreno(lee().planes, entreno);
     return e && fecha ? nuevaSesion(e, fecha, deDia(fecha).getTime()) : null;
   });
   const [borra, ponBorra] = useState(false);

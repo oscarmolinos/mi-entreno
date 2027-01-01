@@ -1,4 +1,4 @@
-import type { Ajustes, Ejercicio, Entreno, Grupo, Modo } from './tipos';
+import type { Ajustes, Ejercicio, Grupo, Modo } from './tipos';
 
 export const DISCOS = [25, 20, 15, 10, 5, 2.5, 1.25];
 
@@ -76,13 +76,6 @@ const POR_ID = new Map(EJERCICIOS.map((e) => [e.id, e]));
 
 /** Nunca falla: si una copia trae un ejercicio que aquí no existe, se sigue viendo. */
 export const ejercicio = (id: string): Ejercicio => POR_ID.get(id) ?? { id, nombre: id, grupo: 'Abdomen', modo: 'sinpeso' };
-
-export const RUTINA_INICIAL: Entreno[] = [
-  { id: 'pecho', nombre: 'Pecho y bíceps', color: 0, tipo: 'fuerza', veces: 1, ejercicios: ['banca', 'inclinado', 'curl', 'militar', 'predicador', 'aperturas', 'inclinadomaq'] },
-  { id: 'espalda', nombre: 'Espalda y tríceps', color: 1, tipo: 'fuerza', veces: 1, ejercicios: ['dominadas', 'triceps', 'remo', 'pajaros', 'patada'] },
-  { id: 'pierna', nombre: 'Pierna', color: 2, tipo: 'fuerza', veces: 1, ejercicios: ['prensa', 'femoral', 'cuadriceps', 'gemelo'] },
-  { id: 'correr', nombre: 'Correr', color: 3, tipo: 'carrera', veces: 2, ejercicios: [] },
-];
 
 export const AJUSTES_INICIALES: Ajustes = {
   barra: 20,

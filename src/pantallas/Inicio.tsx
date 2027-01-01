@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { empezar, useEstado } from '../almacen';
 import { color } from '../catalogo';
 import { cumplidos, diasEntre, diaSemana, fechaLarga, hoy, num, objetivo, ordena, semana, sugerida, totalSeries, ultimoDia } from '../calculo';
+import { Instalar } from '../Instalar';
 import { ir } from '../ruta';
 import { Barra, Figura, Nav } from '../ui';
 import { useVersionNueva } from '../version';
@@ -12,18 +13,11 @@ const esperando = (d: string | null, dia: string) => {
   return `Pendiente. ${n === 0 ? 'Hoy ya hiciste uno' : n === 1 ? 'El último, ayer' : `El último, hace ${n} días`}`;
 };
 
-const enNavegador = () => {
-  const nav = navigator as Navigator & { standalone?: boolean };
-  return !matchMedia('(display-mode: standalone)').matches && !nav.standalone && matchMedia('(pointer: coarse)').matches;
-};
-let avisoCerrado = false;
-
 export const Inicio = () => {
   const { rutina, registros, encurso, ajustes } = useEstado();
   const dia = hoy();
   const filas = semana(rutina, registros, dia);
   const [elegida, elige] = useState<number | null>(null);
-  const [instalar, ponInstalar] = useState(() => enNavegador() && !avisoCerrado);
   const nueva = useVersionNueva();
   const i = elegida !== null && elegida < filas.length ? elegida : sugerida(filas, registros);
   const f = filas[i];
@@ -49,12 +43,7 @@ export const Inicio = () => {
   return (
     <main className="pantalla">
       {nueva && <div className="aviso fila entre" style={{ marginBottom: 14 }}><span>Hay una versión nueva.</span><button type="button" className="enlace" onClick={nueva}>Actualizar</button></div>}
-      {instalar && (
-        <div className="aviso" style={{ marginBottom: 14 }}>
-          <b>Instálala antes de apuntar nada.</b> Toca Compartir y «Añadir a pantalla de inicio», y ábrela desde el icono. Lo que apuntes aquí, en el navegador, no aparecerá allí.
-          <br /><button type="button" className="enlace" onClick={() => { avisoCerrado = true; ponInstalar(false); }}>Ahora no</button>
-        </div>
-      )}
+      <Instalar />
       {pideCopia && <a href="#/copia" className="aviso" style={{ marginBottom: 14, display: 'block' }}>Hace {Math.floor((Date.now() - desde) / 86400000)} días que no guardas una copia. <b>Guardarla ahora</b></a>}
 
       <div className="fila entre" style={{ alignItems: 'flex-end' }}>

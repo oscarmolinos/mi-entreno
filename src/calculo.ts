@@ -1,5 +1,5 @@
 import { ejercicio } from './catalogo';
-import type { Ajustes, Carrera, Ejercicio, Entreno, Fuerza, Hecho, Placas, Registro, Serie } from './tipos';
+import type { Ajustes, Carrera, Ejercicio, Entreno, Fuerza, Hecho, Placas, Plan, Registro, Serie } from './tipos';
 
 // ---------- fechas: siempre en día local, nunca en UTC ----------
 
@@ -152,6 +152,37 @@ export const records = (registros: Registro[], s: Fuerza): Record[] => {
     if (mejor) r.push({ ejercicio: e, serie: mejor });
   }
   return r;
+};
+
+// ---------- planes ----------
+
+/** El plan que valía en la semana de ese día; null si aún no había ninguno. */
+export const planDe = (planes: Plan[], dia: string): Plan | null => {
+  const l = lunes(dia);
+  return planes.filter((p) => p.desde <= l).sort((a, b) => a.desde.localeCompare(b.desde)).pop() ?? null;
+};
+
+/** La rutina actual es la del último plan. */
+export const rutinaDe = (planes: Plan[]): Entreno[] => (planes[planes.length - 1]?.entrenos ?? []).map((e) => (e.nombre.trim() ? e : { ...e, nombre: 'Sin nombre' }));
+
+/** Guarda un cambio de rutina. Todo lo que se toque en la misma semana cuenta como un solo cambio. */
+export const conRutina = (planes: Plan[], entrenos: Entreno[], dia: string): Plan[] => {
+  const ultimo = planes[planes.length - 1];
+  // Si el reloj va hacia atrás, el último plan sigue siendo el último.
+  const desde = ultimo && ultimo.desde > lunes(dia) ? ultimo.desde : lunes(dia);
+  const previos = planes.filter((p) => p.desde < desde);
+  const antes = previos[previos.length - 1];
+  return antes && JSON.stringify(antes.entrenos) === JSON.stringify(entrenos) ? previos : [...previos, { desde, entrenos }];
+};
+
+/** Busca un entrenamiento en la rutina actual y, si ya no está, en las anteriores. */
+export const buscaEntreno = (planes: Plan[], id: string | undefined): Entreno | undefined =>
+  [...planes].reverse().flatMap((p) => p.entrenos).find((e) => e.id === id);
+
+/** Une dos historias de planes: manda la primera y la segunda completa lo anterior. */
+export const juntarPlanes = (a: Plan[], b: Plan[]): Plan[] => {
+  const primero = a[0]?.desde;
+  return primero === undefined ? b : [...b.filter((p) => p.desde < primero), ...a];
 };
 
 export interface FilaSemana { entreno: Entreno; vez: number; hecho: Registro | null }
