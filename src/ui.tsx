@@ -8,7 +8,7 @@ import type { Ejercicio } from './tipos';
 const MUSCULO = ['#D9303C', '#22905A', '#F2B705', '#1450A8', '#9A5CC4'];
 
 /** Dibujo de un ejercicio. `id` puede ser también «colgado», la figura grande de las dominadas. */
-export const Figura = memo(({ id, ancho, fondo = '#DEE3E7' }: { id: string; ancho: number; fondo?: string }) => (
+export const Figura = memo(({ id, ancho, fondo = '#DEE3E7' }: { id: string; ancho: number; fondo?: string | undefined }) => (
   <svg width={ancho} height={ancho / 1.2} viewBox="0 0 120 100" aria-hidden="true" style={{ display: 'block', flex: 'none' }}>
     {figura(id, MUSCULO[id === 'colgado' ? 1 : COLOR_GRUPO[ejercicio(id).grupo]]!, fondo).map((t, i) => (
       <path key={i} d={t.d} fill={t.f} stroke={t.s} strokeWidth={t.w} strokeLinecap="round" strokeLinejoin="round" />
@@ -61,12 +61,13 @@ export const Confirmar = ({ titulo, texto, accion, si, no }: { titulo: string; t
   </Dialogo>
 );
 
-export const Nav = ({ en }: { en?: 'entrenar' | 'historial' }) => (
+export const Nav = ({ en }: { en?: 'entrenar' | 'historial' | 'progreso' }) => (
   <>
     <div className="hueco-pie" />
     <nav className="nav">
       <a href="#/" aria-current={en === 'entrenar' ? 'page' : undefined}>Entrenar</a>
       <a href="#/historial" aria-current={en === 'historial' ? 'page' : undefined}>Historial</a>
+      <a href="#/progreso" aria-current={en === 'progreso' ? 'page' : undefined}>Progreso</a>
     </nav>
   </>
 );

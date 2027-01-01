@@ -1,6 +1,6 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './estilo.css';
-import { StrictMode, useEffect, useReducer } from 'react';
+import { StrictMode, useEffect, useReducer, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { cargar, reintentar, useEstado } from './almacen';
 import { Apuntar } from './pantallas/Apuntar';
@@ -11,6 +11,7 @@ import { Historial } from './pantallas/Historial';
 import { Inicio } from './pantallas/Inicio';
 import { Lista } from './pantallas/Lista';
 import { Primeros } from './pantallas/Primeros';
+import { Progreso } from './pantallas/Progreso';
 import { Editar, Resumen } from './pantallas/Resumen';
 import { Gimnasio, Rutina } from './pantallas/Rutina';
 import { useRuta } from './ruta';
@@ -19,7 +20,9 @@ import { registrarSinConexion } from './version';
 const Pantalla = () => {
   const [p, a, b, c] = useRuta();
   const { planes } = useEstado();
-  useEffect(() => { if (p !== 'historial') scrollTo(0, 0); }, [p, a]);
+  // Cambiar de día o de pestaña dentro de la misma pantalla no mueve la página.
+  const previa = useRef(p);
+  useEffect(() => { if (p !== previa.current || (p !== 'historial' && p !== 'progreso')) scrollTo(0, 0); previa.current = p; }, [p, a]);
   // Sin rutina solo se puede crearla o recuperar una copia.
   if (!planes.length && !(p === 'copia' || (p === 'biblioteca' && a === 'rutina'))) return <Primeros />;
   switch (p) {
@@ -29,6 +32,7 @@ const Pantalla = () => {
     case 'editar': return <Editar key={a} id={a ?? ''} entreno={b} fecha={c} />;
     case 'biblioteca': return <Biblioteca para={a ?? 'sesion'} arg={b} />;
     case 'historial': return <Historial fecha={a} />;
+    case 'progreso': return <Progreso ver={a} id={b} />;
     case 'carrera': return <CarreraForm key={a} id={a ?? 'nueva'} fecha={b} entreno={c} />;
     case 'rutina': return <Rutina />;
     case 'gimnasio': return <Gimnasio />;

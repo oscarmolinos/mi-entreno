@@ -110,7 +110,7 @@ const DetalleFuerza = ({ r }: { r: Fuerza }) => (
     <p style={{ margin: '6px 0 12px' }}>{r.minutos ? `${r.minutos} minutos y ` : ''}{num(Math.round(volumen(r.ejercicios)))} kg en total.{r.nota && <><br />Nota: {r.nota}</>}</p>
     {r.ejercicios.map((h, i) => {
       const e = ejercicio(h.ejercicio);
-      return <div key={i} className="fila" style={{ gap: 12, minHeight: 66, borderTop: '1px solid var(--linea)' }}><Figura id={e.id} ancho={62} /><div className="crece"><b style={{ fontSize: 17 }}>{e.nombre}</b><p className="suave chico">{textoSeries(e, h.series)}</p></div></div>;
+      return <a key={i} href={`#/progreso/fuerza/${e.id}`} className="fila" style={{ gap: 12, minHeight: 66, borderTop: '1px solid var(--linea)', textDecoration: 'none' }}><Figura id={e.id} ancho={62} /><div className="crece"><b style={{ fontSize: 17 }}>{e.nombre}</b><p className="suave chico">{textoSeries(e, h.series)}</p></div></a>;
     })}
   </>
 );
