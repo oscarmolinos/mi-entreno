@@ -30,6 +30,7 @@ npm run build   # versión publicable en dist/
 | `src/tipos.ts` | Forma de los datos |
 | `src/catalogo.ts` | Ejercicios y ajustes por defecto |
 | `src/calculo.ts` | Fechas, pesos, planes, semanas y récords |
+| `src/progreso.ts`, `src/Grafica.tsx` | Métricas y gráficas |
 | `src/datos.ts`, `src/almacen.ts` | Guardado en IndexedDB |
 | `src/copia.ts` | Copia de seguridad y tabla para Excel |
 | `src/figuras.js` | Dibujos de los ejercicios |
