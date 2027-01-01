@@ -100,6 +100,9 @@ dialog::backdrop { background: rgb(20 23 26 / 0.55); }
 
 .biblio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 10px; }
 .biblio button { display: flex; flex-direction: column; align-items: flex-start; min-height: 158px; padding: 10px 0 8px; border-bottom: 1px solid var(--linea); text-align: left; }
+.biblio button { position: relative; }
+.biblio button[aria-pressed='true'] { background: #fff; box-shadow: 0 0 0 3px var(--tinta); }
+.biblio .orden { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; display: grid; place-items: center; background: var(--tinta); color: #fff; font-weight: 800; }
 .biblio svg { width: 100%; height: auto; }
 .biblio b { margin-top: 5px; font-size: 15px; line-height: 1.12; font-stretch: 86%; }
 .grupos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

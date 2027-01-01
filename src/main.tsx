@@ -10,6 +10,7 @@ import { CopiaPantalla } from './pantallas/CopiaPantalla';
 import { Historial } from './pantallas/Historial';
 import { Inicio } from './pantallas/Inicio';
 import { Lista } from './pantallas/Lista';
+import { Primeros } from './pantallas/Primeros';
 import { Editar, Resumen } from './pantallas/Resumen';
 import { Gimnasio, Rutina } from './pantallas/Rutina';
 import { useRuta } from './ruta';
@@ -17,7 +18,10 @@ import { registrarSinConexion } from './version';
 
 const Pantalla = () => {
   const [p, a, b, c] = useRuta();
+  const { planes } = useEstado();
   useEffect(() => { if (p !== 'historial') scrollTo(0, 0); }, [p, a]);
+  // Sin rutina solo se puede crearla o recuperar una copia.
+  if (!planes.length && !(p === 'copia' || (p === 'biblioteca' && a === 'rutina'))) return <Primeros />;
   switch (p) {
     case 'apuntar': return <Apuntar i={Number(a) || 0} />;
     case 'lista': return <Lista />;

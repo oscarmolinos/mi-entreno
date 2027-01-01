@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AJUSTES_INICIALES as A, EJERCICIOS, RUTINA_INICIAL, ejercicio } from '../catalogo';
-import { anterior, cumplidos, discosDe, formatoTiempo, leerNumero, leerTiempo, listaPlacas, lunes, mitades, num, objetivo, pesoDiscos, placaCercana, records, repartir, semana, sugerida, sumaDias, tiempo, ultimaVez, volumen } from '../calculo';
+import { AJUSTES_INICIALES as A, EJERCICIOS, ejercicio } from '../catalogo';
+import { RUTINA } from './ejemplo';
+import { anterior, conRutina, juntarPlanes, planDe, rutinaDe, cumplidos, discosDe, formatoTiempo, leerNumero, leerTiempo, listaPlacas, lunes, mitades, num, objetivo, pesoDiscos, placaCercana, records, repartir, semana, sugerida, sumaDias, tiempo, ultimaVez, volumen } from '../calculo';
 import type { Carrera, Fuerza, Serie } from '../tipos';
 
 const fuerza = (id: string, fecha: string, ej: Record<string, Serie[]>, x: Partial<Fuerza> = {}): Fuerza => ({
@@ -11,10 +12,8 @@ const carrera = (id: string, fecha: string): Carrera => ({ id, tipo: 'carrera', 
 const s = (kg: number, reps: number): Serie => ({ kg, reps });
 
 describe('catálogo', () => {
-  it('tiene 54 ejercicios sin repetir y la rutina solo usa los que existen', () => {
+  it('tiene 54 ejercicios sin repetir', () => {
     expect(new Set(EJERCICIOS.map((e) => e.id)).size).toBe(54);
-    const ids = new Set(EJERCICIOS.map((e) => e.id));
-    for (const e of RUTINA_INICIAL.flatMap((r) => r.ejercicios)) expect(ids.has(e), e).toBe(true);
   });
 });
 
@@ -57,14 +56,41 @@ describe('fechas y semana', () => {
   });
   it('no ata los entrenamientos a un día y repetir uno no tapa otro', () => {
     const r = [fuerza('a', '2026-12-28', {}), fuerza('b', '2026-12-30', {}), carrera('c', '2027-01-02')];
-    expect(objetivo(RUTINA_INICIAL)).toBe(5);
-    expect(cumplidos(RUTINA_INICIAL, r, '2027-01-01')).toBe(2);
-    expect(semana(RUTINA_INICIAL, r, '2027-01-01').map((f) => [f.entreno.id, !!f.hecho])).toEqual([['pecho', true], ['pecho', true], ['espalda', false], ['pierna', false], ['correr', true], ['correr', false]]);
+    expect(objetivo(RUTINA)).toBe(5);
+    expect(cumplidos(RUTINA, r, '2027-01-01')).toBe(2);
+    expect(semana(RUTINA, r, '2027-01-01').map((f) => [f.entreno.id, !!f.hecho])).toEqual([['pecho', true], ['pecho', true], ['espalda', false], ['pierna', false], ['correr', true], ['correr', false]]);
   });
   it('sugiere lo que lleva más días esperando', () => {
     const r = [fuerza('a', '2026-12-20', {}, { entreno: 'espalda' }), fuerza('b', '2026-12-10', {}, { entreno: 'pierna' }), fuerza('c', '2026-12-22', {}), carrera('d', '2026-12-23')];
-    const f = semana(RUTINA_INICIAL, r, '2027-01-01');
+    const f = semana(RUTINA, r, '2027-01-01');
     expect(f[sugerida(f, r)]!.entreno.id).toBe('pierna');
+  });
+});
+
+describe('planes con fecha', () => {
+  const cuatro = RUTINA.map((e) => ({ ...e, veces: 1 }));
+  const planes = conRutina(conRutina([], RUTINA, '2027-01-06'), cuatro, '2027-03-03');
+  it('cada semana se compara con el plan que había entonces', () => {
+    expect(planes.map((p) => p.desde)).toEqual(['2027-01-04', '2027-03-01']);
+    expect(objetivo(planDe(planes, '2027-01-20')!.entrenos)).toBe(5);
+    expect(objetivo(planDe(planes, '2027-02-28')!.entrenos)).toBe(5);
+    expect(objetivo(planDe(planes, '2027-03-01')!.entrenos)).toBe(4);
+    expect(planDe(planes, '2027-01-03')).toBeNull();
+  });
+  it('varios cambios en la misma semana cuentan como uno, y deshacerlos no deja rastro', () => {
+    const otra = conRutina(planes, cuatro.slice(1), '2027-03-07');
+    expect(otra).toHaveLength(2);
+    expect(objetivo(rutinaDe(otra))).toBe(3);
+    expect(conRutina(planes, RUTINA, '2027-03-05')).toEqual(planes.slice(0, 1));
+  });
+  it('no cambia los planes anteriores', () => {
+    expect(planes[0]!.entrenos).toEqual(RUTINA);
+    expect(conRutina(planes, [], '2027-01-10').map((p) => p.desde)).toEqual(['2027-01-04', '2027-03-01']);
+  });
+  it('al juntar copias se conservan los planes más antiguos', () => {
+    const viejo = [{ desde: '2026-10-05', entrenos: cuatro }, { desde: '2027-01-04', entrenos: [] }];
+    expect(juntarPlanes(planes, viejo).map((p) => [p.desde, p.entrenos.length])).toEqual([['2026-10-05', 4], ['2027-01-04', 4], ['2027-03-01', 4]]);
+    expect(juntarPlanes([], viejo)).toEqual(viejo);
   });
 });
 

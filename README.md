@@ -28,8 +28,8 @@ npm run build   # versión publicable en dist/
 | Archivo | Qué hace |
 | --- | --- |
 | `src/tipos.ts` | Forma de los datos |
-| `src/catalogo.ts` | Ejercicios, rutina inicial y ajustes por defecto |
-| `src/calculo.ts` | Fechas, pesos, semanas y récords |
+| `src/catalogo.ts` | Ejercicios y ajustes por defecto |
+| `src/calculo.ts` | Fechas, pesos, planes, semanas y récords |
 | `src/datos.ts`, `src/almacen.ts` | Guardado en IndexedDB |
 | `src/copia.ts` | Copia de seguridad y tabla para Excel |
 | `src/figuras.js` | Dibujos de los ejercicios |

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { borrarRegistro, useEstado } from '../almacen';
 import { color, ejercicio } from '../catalogo';
-import { MESES, aDia, cumplidos, deDia, fechaLarga, hoy, lunes, mayus, mitades, num, objetivo, ordena, ritmo, sumaDias, textoSeries, tiempo, volumen } from '../calculo';
+import { MESES, aDia, cumplidos, deDia, fechaLarga, hoy, lunes, mayus, mitades, num, objetivo, ordena, planDe, ritmo, sumaDias, textoSeries, tiempo, volumen } from '../calculo';
 import { cambia, ir } from '../ruta';
 import type { Carrera, Fuerza, Registro } from '../tipos';
 import { Confirmar, Dialogo, Figura, Nav } from '../ui';
@@ -11,7 +11,7 @@ const Flecha = ({ d, nombre, clic, off }: { d: string; nombre: string; clic: () 
 );
 
 export const Historial = ({ fecha }: { fecha?: string | undefined }) => {
-  const { registros, rutina } = useEstado();
+  const { registros, planes, rutina } = useEstado();
   const dia = hoy(), todos = ordena(registros);
   const sel = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha) ? fecha : todos[todos.length - 1]?.fecha ?? dia;
   const [mes, ponMes] = useState(sel.slice(0, 7));
@@ -22,10 +22,18 @@ export const Historial = ({ fecha }: { fecha?: string | undefined }) => {
   const mueve = (n: number) => ponMes(aDia(new Date(d1.getFullYear(), d1.getMonth() + n, 1, 12)).slice(0, 7));
   const porDia = agrupa(todos);
   const delMes = todos.filter((r) => r.fecha.startsWith(mes)).length;
-  const ini = lunes(`${mes}-01`), meta = objetivo(rutina), primera = todos[0] ? lunes(todos[0].fecha) : null;
+  const ini = lunes(`${mes}-01`), primera = todos[0] ? lunes(todos[0].fecha) : null;
   const semanas: string[] = [];
   for (let l = ini; l.slice(0, 7) <= mes; l = sumaDias(l, 7)) semanas.push(l);
-  const enteras = semanas.filter((l) => l.startsWith(mes) && meta > 0 && cumplidos(rutina, registros, l) >= meta).length;
+  /** Lo hecho y lo previsto cada semana, según el plan que había entonces. */
+  const cuenta = (l: string) => {
+    const plan = planDe(planes, l)?.entrenos;
+    if (!plan || !objetivo(plan) || l > dia || !primera || l < primera) return null;
+    const meta = objetivo(plan), hechos = cumplidos(plan, registros, l);
+    return { texto: `${hechos}/${meta}`, entera: hechos >= meta };
+  };
+  const enteras = semanas.filter((l) => l.startsWith(mes) && cuenta(l)?.entera).length;
+  const paraEseDia = planDe(planes, sel)?.entrenos ?? rutina;
   const elegidos = porDia.get(sel) ?? [];
 
   return (
@@ -51,7 +59,7 @@ export const Historial = ({ fecha }: { fecha?: string | undefined }) => {
               </button>
             );
           }),
-          <span key={`${l}t`} className="cuenta" style={cumplidos(rutina, registros, l) >= meta && meta ? { color: 'var(--tinta)', fontWeight: 800 } : undefined}>{primera && l >= primera && l <= dia ? `${cumplidos(rutina, registros, l)}/${meta}` : ''}</span>,
+          <span key={`${l}t`} className="cuenta" style={cuenta(l)?.entera ? { color: 'var(--tinta)', fontWeight: 800 } : undefined}>{cuenta(l)?.texto}</span>,
         ])}
       </div>
       <p className="suave chico" style={{ marginTop: 10 }}>A la derecha, cuántos entrenamientos de tu rutina hiciste cada semana.</p>
@@ -81,7 +89,7 @@ export const Historial = ({ fecha }: { fecha?: string | undefined }) => {
         <Dialogo titulo={fechaLarga(sel)} cerrar={() => ponAnade(false)}>
           <p style={{ margin: '6px 0 12px' }}>¿Qué hiciste?</p>
           <div style={{ display: 'grid', gap: 8 }}>
-            {rutina.map((e) => <button key={e.id} type="button" className="boton" style={{ background: color(e.color).fondo, borderColor: color(e.color).fondo, color: color(e.color).tinta }} onClick={() => { ponAnade(false); ir(e.tipo === 'fuerza' ? `/editar/nuevo/${encodeURIComponent(e.id)}/${sel}` : `/carrera/nueva/${sel}/${encodeURIComponent(e.id)}`); }}>{e.nombre}</button>)}
+            {paraEseDia.map((e) => <button key={e.id} type="button" className="boton" style={{ background: color(e.color).fondo, borderColor: color(e.color).fondo, color: color(e.color).tinta }} onClick={() => { ponAnade(false); ir(e.tipo === 'fuerza' ? `/editar/nuevo/${encodeURIComponent(e.id)}/${sel}` : `/carrera/nueva/${sel}/${encodeURIComponent(e.id)}`); }}>{e.nombre}</button>)}
             <button type="button" className="boton" onClick={() => ponAnade(false)}>Cancelar</button>
           </div>
         </Dialogo>

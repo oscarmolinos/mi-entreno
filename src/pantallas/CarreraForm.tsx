@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { borrarRegistro, guardarRegistro, lee, nuevoId } from '../almacen';
 import { color } from '../catalogo';
-import { fechaLarga, formatoTiempo, hoy, leerNumero, leerTiempo, num, ritmo, tiempo } from '../calculo';
+import { buscaEntreno, fechaLarga, formatoTiempo, hoy, leerNumero, leerTiempo, num, ritmo, tiempo } from '../calculo';
 import { cambia, volver } from '../ruta';
 import type { Carrera } from '../tipos';
 import { Confirmar, Volver } from '../ui';
@@ -39,7 +39,7 @@ export const CarreraForm = ({ id, fecha, entreno }: { id: string; fecha?: string
   const guardar = () => {
     ponProbado(true);
     if (error || !dist || !seg) return;
-    const e = lee().rutina.find((x) => x.id === (previa?.entreno ?? entreno));
+    const e = buscaEntreno(lee().planes, previa?.entreno ?? entreno);
     void guardarRegistro({
       id: previa?.id ?? nuevoId(), tipo: 'carrera', entreno: previa?.entreno ?? e?.id ?? 'correr', nombre: previa?.nombre ?? e?.nombre ?? 'Correr', color: previa?.color ?? e?.color ?? 3,
       fecha: dia, km: dist, segundos: seg, parciales: llenos ? (leidos as number[]) : [], nota: nota.trim(), editado: Date.now(), ...(pul ? { pulsaciones: Number(pul) } : {}),
