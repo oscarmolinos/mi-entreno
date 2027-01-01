@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Mi Entreno",
+  "short_name": "Mi Entreno",
+  "description": "Tu historial de fuerza y carrera, guardado en tu móvil.",
+  "lang": "es",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#DEE3E7",
+  "theme_color": "#DEE3E7",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
